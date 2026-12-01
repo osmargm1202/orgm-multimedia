@@ -995,3 +995,11 @@ def test_wifi_launches_nmtui_without_credentials_or_shell(controller):
 def test_retired_custom_wifi_actions_are_not_available(controller,action):
     with pytest.raises(ControlError):
         run(controller.dispatch({'action':action,'ssid':'Do not connect','password':'not-used'}))
+
+
+def test_network_settings_never_generate_background_preview(controller,monkeypatch):
+    controller.apps['wifi']=App('wifi','terminal','Wi-Fi','24',match='orgm-home-wifi')
+    controller.tree=AsyncMock(return_value={'nodes':[window('wifi',24),window('browser',7)]})
+    capture=AsyncMock();monkeypatch.setattr('orgm_home.agent.capture',capture)
+    run(controller.refresh_media())
+    assert [call.args[0] for call in capture.await_args_list]==['browser']

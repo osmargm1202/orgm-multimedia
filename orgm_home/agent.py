@@ -147,7 +147,8 @@ class Controller:
             return
         views = list(windows(await self.tree()))
         for app in self.apps.values():
-            if app.id == "home":
+            # NetworkManager may have a credential prompt: never cache it as a card.
+            if app.id in {"home", "wifi"}:
                 continue
             matches = [w for w in views if self.identify(w) == app]
             if matches:
