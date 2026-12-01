@@ -23,7 +23,6 @@ from .protocol import ControlError, MAX_MESSAGE
 from .urls import validate_url, validate_max_url
 from .youtube import canonical_url as youtube_url
 from .preferences import BACKGROUNDS, gallery, read_background, write_background, read_touch_always_on, write_touch_always_on
-from .wifi import Wifi
 from .previews import capture, versions
 from .screen import ScreenControl
 from .display_power import target_output, set_enabled, power_status
@@ -126,7 +125,6 @@ class Controller:
         self.live = LiveScreen(lambda *args: command(*args))
         self.remote_editor = None
         self.preview_until = 0
-        self.wifi = Wifi(command, Path(os.getenv("XDG_RUNTIME_DIR", str(self.state_dir))) / "orgm-home-wifi")
         self.spotify = {"available": False, "playing": False, "title": "", "artist": ""}
         self.playback = Playback(self.state_dir, self.apps, lambda *a, **k: command(*a, **k), self.identify, self.ancestors, self.mpv)
 
@@ -589,7 +587,11 @@ class Controller:
                     ]
                 )
             elif app.type == "terminal":
-                self.processes[app.id] = await self.spawn(["kitty", "--class", f"orgm-home-{app.id}", "--title", app.name, "--override", "confirm_os_window_close=0"])
+                args = ["kitty", "--class", f"orgm-home-{app.id}", "--title", app.name,
+                        "--override", "confirm_os_window_close=0"]
+                if app.id == "wifi":
+                    args += ["--override", "font_size=22", "nmtui", "connect"]
+                self.processes[app.id] = await self.spawn(args)
             deadline = time.monotonic() + 20
             while time.monotonic() < deadline:
                 window = await self.find(app)
@@ -761,12 +763,6 @@ class Controller:
         if action == 'preview-demand':
             self.preview_until = time.monotonic() + 30
             return {'accepted': True}
-        if action in {"wifi-status", "wifi-scan"}:
-            return await self.wifi.status(rescan=action == "wifi-scan")
-        if action == "wifi-connect":
-            return await self.wifi.connect(request.get("ssid"), request.get("password", ""))
-        if action == "wifi-reconnect":
-            return await self.wifi.reconnect()
         if action == "open-media":
             media_link(request.get("url"))  # Reject before cancelling an earlier launch.
         if action not in {"status", "apps", "keyboard-context", "live-start", "live-renew", "live-close", "screen-prepare"} and self.autoplay_task:
@@ -1074,9 +1070,7 @@ class Controller:
                 await command("systemd-run", "--user", "--collect", "--on-active=1s", "--timer-property=AccuracySec=1s", "--unit=orgm-home-power", helper)
                 return {"accepted": True}
             if action == "wifi-open":
-                ui = Path(__file__).parent / "touch/shell.qml"
-                await command("qs", "--path", str(ui), "ipc", "call", "--", "touch", "wifi")
-                return {"accepted": True}
+                return await self.activate("wifi")
             if action in {"spotify-toggle", "spotify-next", "spotify-previous"}:
                 try:
                     await command("playerctl", "--player=spotify", {"spotify-toggle":"play-pause", "spotify-next":"next", "spotify-previous":"previous"}[action])

@@ -538,28 +538,6 @@ try:
         wait_for(lambda: any(w['id'] == app_mode['id'] for w in leaves(tree())))
         assert not original_page.is_closed()
         client.post('/api/apps/browser/activate', json={}).raise_for_status()
-        # Test Wi-Fi entry on the real QML surface; nmcli is a private fixture.
-        subprocess.check_call([str(bin_dir/'qs'),'--path',str(ui),'ipc','call','--','touch','wifi'],env=env,stdout=subprocess.DEVNULL)
-        time.sleep(1)
-        subprocess.check_call(['grim','-o','HEADLESS-1',str(root/'wifi-native.png')],env=env)
-        click_at(1430,313)
-        time.sleep(.3)
-        subprocess.check_call(['grim','-o','HEADLESS-1',str(root/'wifi-selected.png')],env=env)
-        click_at(1450,516)
-        wait_for(lambda: touch_status()['open'])
-        subprocess.check_call([str(bin_dir/'wtype'),'cafepass123'],env=env)
-        subprocess.check_call(['grim','-o','HEADLESS-1',str(root/'wifi-password.png')],env=env)
-        subprocess.check_call([str(bin_dir/'qs'),'--path',str(ui),'ipc','call','--','touch','hide'],env=env,stdout=subprocess.DEVNULL)
-        time.sleep(.2)
-        click_at(1500,582)
-        time.sleep(1)
-        subprocess.check_call(['grim','-o','HEADLESS-1',str(root/'wifi-result.png')],env=env)
-        wait_for(wifi_marker.exists)
-        secret=json.loads(wifi_marker.read_text())
-        assert secret['private']
-        wait_for(lambda:not Path(secret['file']).exists())
-        click_at(1882,138)
-        wait_for(lambda:not touch_status()['options'])
         destination = "https://example.com/?q=orgm%20home#prueba"
         response = client.post("/api/browser/open-url", json={"url": destination})
         assert response.status_code == 200, response.text

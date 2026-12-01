@@ -8,7 +8,7 @@ Spotify continúa en Inicio y en aplicaciones silenciosas; se pausa cuando la fu
 
 El catálogo añade AirPlay/UxPlay, Kitty, Disney+, Prime Video, Immich en fotos.or-gm.com, Claude en claude.ai, ChatGPT, Uber Eats, Twitch y Kick. Kitty se ejecuta como media; no recibe privilegios de administrador. El pegado usa Ctrl+Shift+V en la terminal. Las cuentas de cada webapp se vinculan manualmente en su perfil independiente.
 
-Opciones permite conectar Wi-Fi desde la pantalla local: buscar redes, reconectar y escribir la contraseña con el teclado táctil. Las claves viajan por el socket local y un archivo temporal modo 0600; no aparecen en argv ni en respuestas de estado. El reinicio de Administración detiene primero el launcher y los portales para que el teclado deje Wayland antes que Sway.
+Wi-Fi abre `nmtui connect` en Kitty a pantalla completa: permite elegir una red y activar o desactivar conexiones. Usa Tab, flechas y Enter, también con el teclado táctil. El launcher no recibe contraseñas: NetworkManager las solicita y guarda. Cerrar esta ventana conserva la conexión; desactivarla puede cortar el mando y SSH hasta reconectar desde la laptop. La aplicación «Wi-Fi» y el botón de la barra táctil abren la misma ventana, sin duplicarla.
 
 AirPlay se inicia desde su tarjeta y anuncia el nombre configurado por NixOS. Requiere la misma red local; Jarq permite los puertos TCP/UDP 7000–7002 desde 10.0.0.0/24 y usa Avahi para descubrimiento. El receptor se cierra con la X. Referencia del servidor: [FDH2/UxPlay](https://github.com/FDH2/UxPlay).
 
@@ -236,7 +236,7 @@ La política de luz pertenece a NixOS: 20% a los 20 segundos y cero al minuto. A
 
 El inicio muestra todo el catálogo en una banda deslizable y las categorías viven en el lateral. Wi-Fi, fondos y administración tienen vistas independientes. Spotify ofrece anterior, Play/Pausa y siguiente sin cambiar el foco. Los reproductores MPRIS se asocian a su aplicación mediante el PID de D-Bus y el cgroup de Flatpak: al salir se pausan todos los videos en segundo plano, y al volver solo se reanudan las pausas realizadas por el launcher. Una pausa manual se conserva.
 
-«Reconectar» vuelve a asociar el perfil Wi-Fi guardado aunque NetworkManager todavía lo marque conectado; recupera enlaces Broadcom que responden a ping pero dejan de transportar DNS/HTTP. Conserva el perfil y no cambia contraseñas ni permisos de sistema.
+El selector Wi-Fi QML anterior y sus acciones de contraseñas se retiraron. Los perfiles se administran con NetworkManager; en la sesión multimedia `media` tiene permiso para editarlos sin contraseña administrativa. No se concede sudo. Se conserva el sondeo persistente de la barra táctil que ya estaba instalado en Jarq.
 
 ## Enviar un video de YouTube a Jarq
 

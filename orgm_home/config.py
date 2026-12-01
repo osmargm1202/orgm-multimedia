@@ -32,7 +32,7 @@ class App:
             raise ValueError("Invalid Flatpak ID")
 
     def public(self):
-        category = {"spotify":"music", "poki":"games", "retroarch":"games", "immich":"photos", "kitty":"tools", "claude":"tools", "chatgpt":"tools", "ubereats":"connect", "browser":"connect", "airplay":"connect", "home-assistant":"connect"}.get(self.id, "video")
+        category = {"spotify":"music", "poki":"games", "retroarch":"games", "immich":"photos", "kitty":"tools", "wifi":"connect", "claude":"tools", "chatgpt":"tools", "ubereats":"connect", "browser":"connect", "airplay":"connect", "home-assistant":"connect"}.get(self.id, "video")
         return {"id": self.id, "name": self.name, "control": self.control, "category": category}
 
 

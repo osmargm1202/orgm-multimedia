@@ -19,6 +19,23 @@ def main():
 
 def control():
     action = sys.argv[1] if len(sys.argv) >= 2 else "status"
+    if action == "poll":
+        if len(sys.argv) != 3 or sys.argv[2] not in {"status", "pairing-pending"}:
+            raise SystemExit("Expected poll status or poll pairing-pending")
+        action = sys.argv[2]
+        for line in sys.stdin:
+            if line != "poll\n":
+                continue
+            try:
+                _control(action)
+            except SystemExit as exc:
+                if exc.code != 1:
+                    raise
+        return
+    _control(action)
+
+
+def _control(action):
     if action in {"pairing-wake", "pairing-dim", "pairing-sleep"}:
         backlight = Path("/sys/class/backlight/intel_backlight/bl_power")
         if backlight.exists():
@@ -42,9 +59,7 @@ def control():
         "reboot": ("reboot", {}),
         "poweroff": ("poweroff", {}),
         "close": ("close", {}),
-        "wifi-status": ("wifi-status", {}),
-        "wifi-scan": ("wifi-scan", {}),
-        "wifi-reconnect": ("wifi-reconnect", {}),
+        "wifi-open": ("wifi-open", {}),
         "back": ("key", {"key": "back"}),
         "play": ("key", {"key": "play"}),
         "stop": ("key", {"key": "stop"}),
@@ -58,14 +73,6 @@ def control():
         if len(sys.argv) != 3 or sys.argv[2] not in {"on", "off"}:
             raise SystemExit("Expected touch-always-on on or off")
         actions[action] = (action, {"enabled": sys.argv[2] == "on"})
-    if action == "wifi-connect":
-        try:
-            data = json.loads(sys.stdin.readline(8193))
-            if not isinstance(data, dict) or set(data) - {"ssid", "password"}:
-                raise ValueError()
-            actions[action] = (action, data)
-        except ValueError:
-            raise SystemExit("Invalid Wi-Fi request")
     if action not in actions:
         raise SystemExit("Unsupported local touch action")
     try:
@@ -73,9 +80,9 @@ def control():
         result = asyncio.run(
             AgentClient(Settings.from_env().agent_socket).call(verb, **data)
         )
-        print(json.dumps({"ok": True, "data": result}))
+        print(json.dumps({"ok": True, "data": result}), flush=True)
     except ControlError as exc:
-        print(json.dumps({"ok": False, "error": str(exc)}))
+        print(json.dumps({"ok": False, "error": str(exc)}), flush=True)
         raise SystemExit(1)
 
 
@@ -116,7 +123,7 @@ def _pairing(action):
     try:
         request = Request("http://127.0.0.1:8765" + path, data=body, headers=headers)
         with build_opener(ProxyHandler({})).open(request, timeout=3) as response:
-            print(json.dumps({"ok": True, "data": json.load(response)}))
+            print(json.dumps({"ok": True, "data": json.load(response)}), flush=True)
     except (OSError, ValueError):
-        print(json.dumps({"ok": False, "error": "No se pudo consultar la autorización. Inténtalo de nuevo."}))
+        print(json.dumps({"ok": False, "error": "No se pudo consultar la autorización. Inténtalo de nuevo."}), flush=True)
         raise SystemExit(1)

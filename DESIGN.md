@@ -24,7 +24,7 @@ Apagar aparece también en el encabezado del dashboard y del mando, junto a Wi-F
 
 Las portadas y fondos existentes se distribuyen en WebP, manteniendo el encuadre y la paleta; no se generan escenas nuevas. La selección, las categorías y las portadas no cambian de función. El cierre automático por CPU se comunica con el mensaje de estado existente para explicar por qué desapareció una fuente de segundo plano.
 
-El dashboard local conserva solo volumen, silencio, Atrás y teclado junto a la música; la pantalla táctil sustituye flechas y OK. El lateral contiene Inicio, categorías y un único acceso a Opciones. La banda de aplicaciones permite deslizar por las 22 fuentes desde el primer arranque. Wi-Fi es un panel nativo independiente; Fondos y Administración tienen páginas propias dentro de Opciones. Los botones tienen foco visible y se respeta movimiento reducido.
+El dashboard local conserva solo volumen, silencio, Atrás y teclado junto a la música; la pantalla táctil sustituye flechas y OK. El lateral contiene Inicio, categorías y un único acceso a Opciones. La banda de aplicaciones permite deslizar por las 22 fuentes desde el primer arranque. Wi-Fi abre la herramienta externa nmtui; Fondos y Administración tienen páginas propias dentro de Opciones. Los botones tienen foco visible y se respeta movimiento reducido.
 
 El mando remoto usa una columna centrada de hasta 480 px tanto en escritorio como en teléfono. La navegación inferior fija reúne Mando, Aplicaciones y Opciones, con espacio reservado para no cubrir los controles y respeto al área segura del dispositivo. Su selección se distingue mediante fondo azul y texto claro. El catálogo remoto ocupa hasta 1024 px; a 720 px o menos sus portadas se distribuyen en dos filas deslizables y el reloj se oculta.
 
@@ -38,7 +38,7 @@ Cambiar app es un diálogo de hasta 480 px, con filas de miniatura y nombre, sel
 
 Spotify conserva la reproducción en Inicio y apps silenciosas. La fuente seleccionada interrumpe la música cuando crea un stream de audio activo. El reproductor del inicio muestra metadatos MPRIS reales y Anterior, Play/Pausa y Siguiente actúan sobre Spotify sin enfocar su ventana.
 
-Wi-Fi abre un selector local de NetworkManager, con búsqueda, reconexión y contraseña enmascarada mediante el teclado existente. La contraseña viaja por stdin y un archivo temporal privado, nunca por argumentos de proceso. AirPlay usa una pantalla de espera y UxPlay. Administración conserva rotación y reinicios; el reinicio del menú cierra los controles antes que el compositor.
+Wi-Fi abre nmtui connect en una terminal grande y a pantalla completa. No existe un selector propio ni un formulario de contraseñas en el launcher. AirPlay usa una pantalla de espera y UxPlay. Administración conserva rotación y reinicios; el reinicio del menú cierra los controles antes que el compositor.
 
 Kitty es una terminal del usuario media. Claude es `https://claude.ai`, una webapp independiente, sin instalar Claude Code.
 

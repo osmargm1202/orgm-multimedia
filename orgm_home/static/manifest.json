@@ -1,5 +1,5 @@
 {
-  "version": "710737ebc7f4",
+  "version": "6b45b121e4cc",
   "files": {
     "cards/airplay.webp": "9e4933be1b9f",
     "cards/browser.webp": "678561b87b99",
@@ -22,6 +22,7 @@
     "cards/twitch.webp": "ff55624c9445",
     "cards/ubereats.webp": "7907a9c03bfb",
     "cards/videos.webp": "f3c154f53b98",
+    "cards/wifi.webp": "292324f304f2",
     "cards/youtube.webp": "c223b6601b01",
     "cinema.css": "a72fcfac40c5",
     "fonts/OFL.txt": "58172e0c0fac",

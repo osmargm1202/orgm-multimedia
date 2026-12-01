@@ -968,3 +968,30 @@ def test_previous_app_records_successful_activation_without_status_poll(controll
     controller.select_app('youtube')
     run(controller.activate('browser'))
     assert controller.previous_app(['youtube', 'browser']) == 'youtube'
+
+
+def test_wifi_button_reuses_the_networkmanager_application(controller):
+    controller.apps['wifi'] = App('wifi','terminal','Wi-Fi','24',match='orgm-home-wifi')
+    controller.tree = AsyncMock(return_value={'nodes':[window('wifi',24)]})
+    controller.spawn = AsyncMock()
+    assert run(controller.dispatch({'action':'wifi-open'}))['app']=='wifi'
+    controller.spawn.assert_not_called()
+
+
+def test_wifi_launches_nmtui_without_credentials_or_shell(controller):
+    controller.apps['wifi'] = App('wifi','terminal','Wi-Fi','24',match='orgm-home-wifi')
+    controller.find = AsyncMock(side_effect=[None,window('wifi',24)])
+    controller.tree = AsyncMock(return_value={'nodes':[window('home',1)]})
+    controller.spawn = AsyncMock()
+    controller.pause_previous = AsyncMock()
+    run(controller.dispatch({'action':'wifi-open'}))
+    args=controller.spawn.await_args.args[0]
+    assert args[-2:]==['nmtui','connect'] and args[0]=='kitty'
+    assert args[args.index('--class')+1]=='orgm-home-wifi'
+    controller.sway.assert_any_await('[con_id=24] fullscreen enable')
+
+
+@pytest.mark.parametrize('action',['wifi-connect','wifi-reconnect','wifi-scan','wifi-status'])
+def test_retired_custom_wifi_actions_are_not_available(controller,action):
+    with pytest.raises(ControlError):
+        run(controller.dispatch({'action':action,'ssid':'Do not connect','password':'not-used'}))

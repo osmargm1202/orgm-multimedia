@@ -21,6 +21,8 @@ Scope {
     property var pairingRequests: []
     property bool pairingBusy: pairingDecision.running
     property bool powerOpened: false
+    readonly property bool sessionControlsVisible: controlsOpened || opened || optionsOpened || appsOpened || powerOpened
+    onSessionControlsVisibleChanged: if (sessionControlsVisible) status.poll()
     property var apps: []
     property var openedApps: []
     property string activeApp: "home"
@@ -65,11 +67,22 @@ Scope {
         pairingDecision.message=JSON.stringify({id:pairingRequests[0].id,approve:approve});
         pairingDecision.running=true;
     }
-    Process {
-        id:pairingStatus
-        command:["orgm-home-control","pairing-pending"]
-        stdout:SplitParser { onRead:data=>{try{var result=JSON.parse(data);var next=result.ok?result.data.requests:[];if(next.length && (!root.pairingRequests.length || root.pairingRequests[0].id!==next[0].id) && !pairingWake.running)pairingWake.running=true;root.pairingRequests=next;}catch(e){root.pairingRequests=[];}} }
-        onExited:if(exitCode!==0)root.pairingRequests=[]
+    PollingProcess {
+        id: pairingStatus
+        action: "pairing-pending"
+        onReceived: data => {
+            if (pairingDecision.running) return;
+            try {
+                var result = JSON.parse(data);
+                var next = result.ok ? result.data.requests : [];
+                if (next.length && (!root.pairingRequests.length || root.pairingRequests[0].id !== next[0].id) && !pairingWake.running)
+                    pairingWake.running = true;
+                root.pairingRequests = next;
+            } catch (e) {
+                root.pairingRequests = [];
+            }
+        }
+        onExited: root.pairingRequests = []
     }
     Timer { interval:20000;running:root.pairingRequests.length>0;onTriggered:pairingDim.running=true }
     Timer { interval:60000;running:root.pairingRequests.length>0;onTriggered:pairingSleep.running=true }
@@ -83,9 +96,9 @@ Scope {
         stdinEnabled:true
         onStarted:{write(message+"\n");message="";}
         stdout:SplitParser { onRead:data=>{try{var result=JSON.parse(data);if(!result.ok)root.error=result.error;}catch(e){}} }
-        onExited:if(!pairingStatus.running)pairingStatus.running=true
+        onExited: pairingStatus.poll()
     }
-    Timer { interval:1500;repeat:true;running:true;triggeredOnStart:true;onTriggered:if(!pairingStatus.running && !pairingDecision.running)pairingStatus.running=true }
+    Timer { interval:1500;repeat:true;running:true;triggeredOnStart:true;onTriggered: if (!pairingDecision.running) pairingStatus.poll() }
     Timer { id: hideControls; interval: 8000; onTriggered: { if (!root.opened && !root.optionsOpened && !root.appsOpened && !root.powerOpened) root.controlsOpened = false; } }
     Process {
         id: engine
@@ -107,27 +120,26 @@ Scope {
         id: control
         stdout: SplitParser { onRead: data => { try { var message=JSON.parse(data); if (!message.ok) root.error=message.error; else { root.error=""; if(message.data && typeof message.data.touch_always_on === "boolean") root.touchAlwaysOn=message.data.touch_always_on; } } catch(e) {} } }
     }
-    Process {
+    PollingProcess {
         id: status
-        command: ["orgm-home-control", "status"]
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    var result=JSON.parse(data);
-                    root.online=!!result.ok && !!result.data.session;
-                    if (root.online) {
-                        root.capabilities=result.data.capabilities || {};
-                        root.activeName=result.data.title || "ORGM Home";
-                        root.background=result.data.background || "costa";
-                        root.volume=result.data.volume || 0;
-                        root.muted=!!result.data.muted;
-                        root.touchAlwaysOn=!!result.data.touch_always_on;
-                        root.openedApps=result.data.open || [];
-                        root.activeApp=result.data.app || "home";
-                        root.previousApp=result.data.previous_app || "";
-                    }
-                } catch(e) { root.online=false; }
-            }
+        action: "status"
+        onExited: root.online = false
+        onReceived: data => {
+            try {
+                var result=JSON.parse(data);
+                root.online=!!result.ok && !!result.data.session;
+                if (root.online) {
+                    root.capabilities=result.data.capabilities || {};
+                    root.activeName=result.data.title || "ORGM Home";
+                    root.background=result.data.background || "costa";
+                    root.volume=result.data.volume || 0;
+                    root.muted=!!result.data.muted;
+                    root.touchAlwaysOn=!!result.data.touch_always_on;
+                    root.openedApps=result.data.open || [];
+                    root.activeApp=result.data.app || "home";
+                    root.previousApp=result.data.previous_app || "";
+                }
+            } catch(e) { root.online=false; }
         }
     }
     Process {
@@ -135,13 +147,22 @@ Scope {
         command: ["orgm-home-control", "apps"]
         stdout: SplitParser { onRead: data => { try { var message=JSON.parse(data);if(message.ok)root.apps=message.data.apps || []; } catch(e) {} } }
     }
-    Timer { interval: 1500; repeat: true; running: true; triggeredOnStart: true; onTriggered: { if (!status.running) status.running=true; if(!root.apps.length && !catalog.running)catalog.running=true; } }
+    Timer {
+        interval: root.sessionControlsVisible ? 1500 : 10000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: {
+            status.poll();
+            if (!root.apps.length && !catalog.running) catalog.running = true;
+        }
+    }
     IpcHandler {
         target: "touch"
         function toggle(): void { root.toggle(); }
         function hide(): void { root.hide(); }
         function show(): void { root.show(); }
-        function wifi(): void { root.powerOpened=false;root.appsOpened=false;root.optionsOpened=true;root.controlsOpened=true; }
+        function wifi(): void { root.powerOpened=false;root.appsOpened=false;root.optionsOpened=false;root.hide();root.act("wifi-open"); }
         function apps(): void { root.toggleApps(); }
         function controls(): void { if (!root.controlsCollapsed) root.revealControls(); }
         function status(): string { return JSON.stringify({open:root.opened,ready:root.ready,online:root.online,error:root.error,output:root.sourceOutput,controls:root.controlsOpened,collapsed:root.controlsCollapsed,touchAlwaysOn:root.touchAlwaysOn,options:root.optionsOpened,apps:root.appsOpened,power:root.powerOpened,pairing:root.pairingRequests.length>0,panels:root.panels.map(p=>p.snapshot())}); }
@@ -196,7 +217,7 @@ Scope {
             PanelWindow {
                 id: controls
                 screen: surface.modelData
-                visible: root.controlsOpened || root.opened || root.optionsOpened || root.appsOpened || root.powerOpened
+                visible: root.sessionControlsVisible
                 anchors { top:true; left:true; right:true }
                 margins.top:12
                 implicitHeight:80
@@ -214,10 +235,11 @@ Scope {
                         x:12; anchors.verticalCenter:parent.verticalCenter; spacing:4
                         IconButton { icon:"home";label:"Inicio";available:root.online;onClicked:root.act("home") }
                         IconButton { icon:"previous-app";label:"Volver a la aplicación anterior";available:root.online && !!root.previousApp && !control.running;onClicked:root.act("previous-app") }
+                        IconButton { icon:"wifi";label:"Conectar o desconectar Wi-Fi";available:root.online;onClicked:root.act("wifi-open") }
                         IconButton { id:switchApps;icon:"apps";label:"Cambiar de aplicación";available:root.online;onClicked:root.toggleApps() }
                         IconButton { icon:"back";label:"Atrás";available:root.online && !!root.capabilities.keys;onClicked:root.act("back") }
                         IconButton { id:closePage;icon:"close";label:"Cerrar página";available:root.online && !!root.capabilities.close;onClicked:root.act("close") }
-                        Text { visible:!!root.error;width:Math.max(90,controlsBackground.width-801); anchors.verticalCenter:parent.verticalCenter; text:root.error; elide:Text.ElideRight; color:"#ffc0b6"; font.pixelSize:14 }
+                        Text { visible:!!root.error;width:Math.max(90,controlsBackground.width-861); anchors.verticalCenter:parent.verticalCenter; text:root.error; elide:Text.ElideRight; color:"#ffc0b6"; font.pixelSize:14 }
                         IconButton { icon:"volume-down";label:"Bajar volumen";available:root.online;onClicked:root.act("volume-down") }
                         IconButton { icon:root.muted?"mute":"volume";label:root.muted?"Activar audio":"Silenciar";available:root.online;onClicked:root.act("mute") }
                         Text { width:44; anchors.verticalCenter:parent.verticalCenter; text:root.volume+"%"; color:"#f2f5fc"; font.pixelSize:14; horizontalAlignment:Text.AlignHCenter }
@@ -273,20 +295,7 @@ Scope {
                 mask:Region { item:powerView }
                 PowerPanel { id:powerView;anchors.horizontalCenter:parent.horizontalCenter;width:Math.min(parent.width-24,440);height:parent.height;controller:root }
             }
-            PanelWindow {
-                screen:surface.modelData
-                visible:root.optionsOpened && !root.pairingRequests.length
-                anchors {top:true;right:true}
-                margins {top:100;right:12}
-                implicitWidth:Math.min(screen.width-24,640)
-                implicitHeight:Math.min(screen.height-126,620)
-                exclusionMode:ExclusionMode.Ignore
-                WlrLayershell.keyboardFocus:WlrKeyboardFocus.Exclusive
-                aboveWindows:true
-                color:"transparent"
-                Component.onCompleted:root.overlay(this)
-                OptionsPanel { id:optionsView; anchors.fill:parent;controller:root }
-            }
+
         }
     }
 }
